@@ -14,14 +14,19 @@ on:
         type: choice
         options: [check, files]
         default: check
+      system:
+        description: On which system
+        type: choice
+        options: [all, macOS, Windows, Linux]
+        default: all
 
-run-name: ${{ inputs.what }}
+run-name: ${{ inputs.what }}${{ inputs.system != 'all' && format(', {0}', inputs.system) || '' }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.what }}
+  group: ${{ inputs.what }}-${{ inputs.system }}
   cancel-in-progress: true
 
 jobs:
@@ -30,12 +35,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-15, name: macOS }
-          - { os: windows-latest, name: Windows }
-          # An old glibc, so that it also starts on distributions of past years.
-          - { os: ubuntu-22.04, name: Linux }
-    runs-on: ${{ matrix.os }}
+        name: ${{ fromJSON(inputs.system == 'all' && '["macOS", "Windows", "Linux"]' || format('["{0}"]', inputs.system)) }}
+    # An old glibc, so that it also starts on distributions of past years.
+    runs-on: ${{ matrix.name == 'macOS' && 'macos-15' || matrix.name == 'Windows' && 'windows-latest' || 'ubuntu-22.04' }}
     timeout-minutes: 90
     # Holds the key that reads the code, and only for this branch.
     environment: code
