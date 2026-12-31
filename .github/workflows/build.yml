@@ -12,7 +12,7 @@ on:
       what:
         description: What to do with it
         type: choice
-        options: [check, files]
+        options: [check, files, try]
         default: check
       system:
         description: On which system
@@ -35,9 +35,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(inputs.system == 'all' && '["macOS", "Windows", "Linux"]' || format('["{0}"]', inputs.system)) }}
-    # An old glibc, so that it also starts on distributions of past years.
-    runs-on: ${{ matrix.name == 'macOS' && 'macos-15' || matrix.name == 'Windows' && 'windows-latest' || 'ubuntu-22.04' }}
+        name: ${{ fromJSON(inputs.system != 'all' && format('["{0}"]', inputs.system) || inputs.what == 'try' && '["Windows", "Linux"]' || '["macOS", "Windows", "Linux"]') }}
+    # An old glibc, so that it also starts on distributions of past years. What is tried is tried on the desktop of today.
+    runs-on: ${{ matrix.name == 'macOS' && 'macos-15' || matrix.name == 'Windows' && 'windows-latest' || inputs.what == 'try' && 'ubuntu-latest' || 'ubuntu-22.04' }}
     timeout-minutes: 90
     # Holds the key that reads the code, and only for this branch.
     environment: code
@@ -74,11 +74,12 @@ jobs:
             Windows) choco install nsis --yes --no-progress >/dev/null ;;
           esac
       # Only the crates everybody can download, and never for what people get.
-      - if: inputs.what == 'check'
+      - if: inputs.what != 'files'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: code
           cache-on-failure: true
+          key: ${{ inputs.what == 'try' && 'try' || '' }}
       - name: ${{ inputs.what }}
         working-directory: code
         # Before that of the job: after it nothing would be kept.
@@ -88,11 +89,13 @@ jobs:
         run: bash scripts/ci.sh "$WHAT" 3>&1 >"$RUNNER_TEMP/log.txt" 2>&1
       - name: Keep what only the owner can read
         if: ${{ !cancelled() }}
+        env:
+          MADE: ${{ inputs.what == 'try' && 'try' || 'release' }}
         run: |
           mkdir -p sealed
           seal() { openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$1" -out "sealed/$2.cms" public/.github/logs-cert.pem; }
           [ ! -f "$RUNNER_TEMP/log.txt" ] || seal "$RUNNER_TEMP/log.txt" log.txt
-          for file in code/outputs/release/*; do
+          for file in "code/outputs/$MADE"/*; do
             [ ! -f "$file" ] || seal "$file" "${file##*/}"
           done
       - if: ${{ !cancelled() }}
