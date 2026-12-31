@@ -58,9 +58,12 @@ Each answers in JSON, so an agent can look first and then start something long.
 
 ## What leaves your computer
 
-- The question how much is left. It goes straight to the service it is about, with the sign-in you have there.
-- The question for new prices and for a new version, without a word about you.
-- When something breaks in agentsbar: which part of it, when, and on which version and system. No names, no folders, no texts, no keys. It is there to mend what broke, and one switch in **Settings → General** turns it off.
+- **The question how much is left.** It goes straight to the service it is about, with the sign-in you have there. We never see it.
+- **Questions to us:** for new prices, a new version, and whether a service says it has trouble. There is nothing about you in them.
+- **What broke.** Which part of agentsbar, when, and on which version and system. It is there to mend it before you have to write to us.
+- **How much your plan held,** once a week, for each model. Out of many of these everybody learns what a plan really gives. The server keeps it without a time and without who it came from.
+
+No names, no folders, no projects, no texts, no accounts, no keys. One switch in **Settings → General** turns the last two off, and shows what was sent.
 
 Your history, your accounts and your projects stay in a file on your computer.
 
@@ -75,4 +78,4 @@ Your history, your accounts and your projects stay in a file on your computer.
   <a href="https://slint.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-dark.svg"><img alt="#MadeWithSlint" src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg" height="48"></picture></a>
 </p>
 
-<p align="center">© 2026 Asterfield. The other half of the desk is <a href="https://github.com/asterfield-dev/hitpad">hitpad</a>.</p>
+<p align="center">© 2026 Asterfield. Free to use, see <a href="LICENSE">LICENSE</a>. The other half of the desk is <a href="https://github.com/asterfield-dev/hitpad">hitpad</a>.</p>
