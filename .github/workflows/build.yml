@@ -1,0 +1,99 @@
+# Builds agentsbar on the machines of GitHub. The code is in a repository of its own, and what compilers say about it is not shown here: it is
+# encrypted, as the files are until they are signed.
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The commit to build
+        required: true
+        type: string
+      what:
+        description: What to do with it
+        type: choice
+        options: [check, files]
+        default: check
+
+run-name: ${{ inputs.what }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ inputs.what }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: macOS }
+          - { os: windows-latest, name: Windows }
+          # An old glibc, so that it also starts on distributions of past years.
+          - { os: ubuntu-22.04, name: Linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    # Holds the key that reads the code, and only for this branch.
+    environment: code
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: public
+          persist-credentials: false
+      - name: The code
+        env:
+          CODE_KEY: ${{ secrets.CODE_KEY }}
+          REF: ${{ inputs.ref }}
+        run: |
+          [[ "$REF" =~ ^[0-9a-f]{40}$ ]] || { echo "a commit has 40 digits"; exit 1; }
+          umask 077
+          key=$RUNNER_TEMP/code-key
+          printf '%s\n' "$CODE_KEY" >"$key"
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$RUNNER_TEMP/hosts"
+          export GIT_SSH_COMMAND="ssh -i \"$key\" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=\"$RUNNER_TEMP/hosts\""
+          git init -q code
+          git -C code fetch -q --depth 1 git@github.com:asterfield-dev/agentsbar-code.git "$REF" 2>/dev/null
+          rm -f "$key"
+          git -C code -c advice.detachedHead=false checkout -q FETCH_HEAD
+      - name: System packages
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update -qq
+              sudo apt-get install -qq -y libxkbcommon-x11-dev libfontconfig1-dev xvfb >/dev/null
+              ;;
+            Windows) choco install nsis --yes --no-progress >/dev/null ;;
+          esac
+      # Only the crates everybody can download, and never for what people get.
+      - if: inputs.what == 'check'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: code
+      - name: ${{ inputs.what }}
+        working-directory: code
+        env:
+          WHAT: ${{ inputs.what }}
+        run: bash scripts/ci.sh "$WHAT" 3>&1 >"$RUNNER_TEMP/log.txt" 2>&1
+      - name: Keep what only the owner can read
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p sealed
+          seal() { openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$1" -out "sealed/$2.cms" public/.github/logs-cert.pem; }
+          [ ! -f "$RUNNER_TEMP/log.txt" ] || seal "$RUNNER_TEMP/log.txt" log.txt
+          for file in code/outputs/release/*; do
+            [ ! -f "$file" ] || seal "$file" "${file##*/}"
+          done
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.what }}-${{ matrix.name }}
+          path: sealed
+          retention-days: 3
+          if-no-files-found: ignore
