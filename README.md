@@ -67,8 +67,8 @@ Your history, your accounts and your projects stay in a file on your computer.
 ---
 
 <p align="center">
-  <img src="https://img.shields.io/badge/languages-16-0A66D0?style=for-the-badge&labelColor=0852AA" alt="16 languages">
-  <img src="https://img.shields.io/badge/written%20in-rust-0A66D0?style=for-the-badge&labelColor=0852AA&logo=rust&logoColor=white" alt="written in Rust">
+  <img src="https://img.shields.io/badge/languages-16-2B85EE?style=for-the-badge&labelColor=0A4FB4" alt="16 languages">
+  <img src="https://img.shields.io/badge/written%20in-rust-2B85EE?style=for-the-badge&labelColor=0A4FB4&logo=rust&logoColor=white" alt="written in Rust">
 </p>
 
 <p align="center">
