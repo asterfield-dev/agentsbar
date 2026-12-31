@@ -79,6 +79,8 @@ jobs:
           cache-on-failure: true
       - name: ${{ inputs.what }}
         working-directory: code
+        # Before that of the job: after it nothing would be kept.
+        timeout-minutes: 80
         env:
           WHAT: ${{ inputs.what }}
         run: bash scripts/ci.sh "$WHAT" 3>&1 >"$RUNNER_TEMP/log.txt" 2>&1
