@@ -12,7 +12,7 @@ on:
       what:
         description: What to do with it
         type: choice
-        options: [check, files, try]
+        options: [check, files, try, update]
         default: check
       system:
         description: On which system
@@ -35,11 +35,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(inputs.system != 'all' && format('["{0}"]', inputs.system) || inputs.what == 'try' && '["Windows", "Linux"]' || '["macOS", "Windows", "Linux"]') }}
+        name: ${{ fromJSON(inputs.system != 'all' && format('["{0}"]', inputs.system) || contains(fromJSON('["try", "update"]'), inputs.what) && '["Windows", "Linux"]' || '["macOS", "Windows", "Linux"]') }}
         # What is tried is tried in two halves that need nothing of each other.
         part: ${{ fromJSON(inputs.what == 'try' && '["installed", "made-up"]' || '[""]') }}
     # An old glibc, so that it also starts on distributions of past years. What is tried is tried on the desktop of today.
-    runs-on: ${{ matrix.name == 'macOS' && 'macos-15' || matrix.name == 'Windows' && 'windows-latest' || inputs.what == 'try' && 'ubuntu-latest' || 'ubuntu-22.04' }}
+    runs-on: ${{ matrix.name == 'macOS' && 'macos-15' || matrix.name == 'Windows' && 'windows-latest' || contains(fromJSON('["try", "update"]'), inputs.what) && 'ubuntu-latest' || 'ubuntu-22.04' }}
     timeout-minutes: 90
     # Holds the key that reads the code, and only for this branch.
     environment: code
@@ -81,7 +81,7 @@ jobs:
         with:
           workspaces: code
           cache-on-failure: true
-          key: ${{ inputs.what == 'try' && 'try' || '' }}
+          key: ${{ inputs.what != 'check' && inputs.what || '' }}
       - name: ${{ inputs.what }}
         working-directory: code
         # Before that of the job: after it nothing would be kept.
@@ -93,7 +93,7 @@ jobs:
       - name: Keep what only the owner can read
         if: ${{ !cancelled() }}
         env:
-          MADE: ${{ inputs.what == 'try' && 'try' || 'release' }}
+          MADE: ${{ contains(fromJSON('["try", "update"]'), inputs.what) && 'try' || 'release' }}
         run: |
           mkdir -p sealed
           seal() { openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$1" -out "sealed/$2.cms" public/.github/logs-cert.pem; }
