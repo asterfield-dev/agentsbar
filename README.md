@@ -65,6 +65,8 @@ Each answers in JSON, so an agent can look first and then start something long.
 
 No names, no folders, no projects, no texts, no accounts, no keys. One switch in **Settings → General** turns the last two off, and shows what was sent.
 
+- **If you sign in with an Asterfield account,** how many tokens you used on each day. One number for a day, to add up your computers on one page that only you see. Without an account nothing of this is sent, and everything else works the same.
+
 Your history, your accounts and your projects stay in a file on your computer.
 
 ---
